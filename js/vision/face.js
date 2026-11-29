@@ -102,6 +102,14 @@ function mid(a, b) {
 
 const finitePoint = (p) => !!p && Number.isFinite(p.x) && Number.isFinite(p.y);
 
+// 录进 lmEye 的关键点：右眼(33,133,159,145,468..472)、左眼(362,263,386,374,473..477)、
+// 头部基准（鼻尖 1、左右脸颊 234/454）、眉心 9（做眶部稳定参照）
+const EYE_LANDMARK_IDS = [
+  33, 133, 159, 145, 468, 469, 470, 471, 472,
+  362, 263, 386, 374, 473, 474, 475, 476, 477,
+  1, 234, 454, 9, 168, 6, 197,
+];
+
 // MediaPipe 偶尔会给出 NaN/Infinity 坐标；一旦进入特征就会污染整条视线链。
 // 把超范围/非有限的 blendshape 系数夹回合法区间，避免异常幅度带偏 gain。
 const clampUnit = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
@@ -114,13 +122,25 @@ function eyeFeature(lm, cornerIds, topId, bottomId, irisId, aspect) {
   // 任一关键点非有限 → 这一眼不可用，交给调用方降级，而不是产出 NaN 特征
   if (!finitePoint(a) || !finitePoint(b) || !finitePoint(top) || !finitePoint(bottom)) return null;
   if (irisId !== undefined && !finitePoint(lm[irisId])) return null;
-  const center = mid(top, bottom);
+  const lidCenter = mid(top, bottom);
+  /*
+   * 虹膜垂直位置的参照物。
+   * 原来以"上下眼睑中点"为原点。但眼睑跟着眼球走：向下看时上睑下落、下睑上抬，
+   * 中点随虹膜一起下移，相减后垂直信号被抵消——真人录像里 up/down 两个靶点的 eyeY
+   * 只差 0.0035（按眼宽归一化），只有生理预期值的 1/10 左右，这是"上下跟不上"的直接原因。
+   * 眼角(内外眦)由眦腱附着在眶骨上，不随眼球转动而动，是稳定的参照；
+   * 3D 眼球模型类方法（Han 2016、Baek 2013）都用眼球中心/眶部固定点做基准。
+   * 所以这里：x/y 以眼角中点为原点；xl/yl 保留原来的眼睑中点口径给旧数据对照。
+   */
+  const cornerCenter = mid(a, b);
   const width = Math.max(1e-4, dist(a, b, aspect));
   const iris = irisId !== undefined ? lm[irisId] : null;
-  const irisPoint = iris || center;
+  const irisPoint = iris || lidCenter;
   return {
-    x: ((irisPoint.x - center.x) * aspect) / width,
-    y: (irisPoint.y - center.y) / width,
+    x: ((irisPoint.x - cornerCenter.x) * aspect) / width,
+    y: (irisPoint.y - cornerCenter.y) / width,
+    xl: ((irisPoint.x - lidCenter.x) * aspect) / width,
+    yl: (irisPoint.y - lidCenter.y) / width,
     open: dist(top, bottom, aspect) / width,
     hasIris: !!iris,
     width,
@@ -191,6 +211,8 @@ export function extractFeatures(result, { width, height } = {}) {
     ? width / height
     : 1;
   const hasIris = lm.length >= 478;
+  // 2026-11-29：eyeFeature 的参照系由"眼睑中点"改为"眼角中点"（见函数内注释）。
+  // 旧的 eyeFeature 口径（eyeXl/eyeYl）仍同步输出，便于对照。
   const eyeA = eyeFeature(lm, [33, 133], 159, 145, hasIris ? 468 : undefined, aspect);
   const eyeB = eyeFeature(lm, [362, 263], 386, 374, hasIris ? 473 : undefined, aspect);
   // 眼部关键点非有限时整帧不可用；宁可丢帧，也别把 NaN 喂给下游预测/回归。
@@ -199,6 +221,9 @@ export function extractFeatures(result, { width, height } = {}) {
   if (!finitePoint(lm[1]) || !finitePoint(lm[234]) || !finitePoint(lm[454])) return null;
   const eyeX = (eyeA.x + eyeB.x) / 2;
   const eyeY = (eyeA.y + eyeB.y) / 2;
+  // 旧口径（眼睑中点为原点），保留给录像对照与回退
+  const eyeXl = (eyeA.xl + eyeB.xl) / 2;
+  const eyeYl = (eyeA.yl + eyeB.yl) / 2;
   const eyeMid = mid(lm[33], lm[263]);
   const nose = lm[1];
   const cheekL = lm[234];
@@ -223,10 +248,23 @@ export function extractFeatures(result, { width, height } = {}) {
    */
   const matrix = result?.facialTransformationMatrixes?.[0]?.data;
   const head = headPoseFromMatrix(matrix);
+  /*
+   * 眼部原始关键点（归一化 x,y,z），供录像回放离线验证任何几何方案：
+   * 两眼眼角/上下睑/虹膜中心 与 头部姿态基准点。25 个点 × 3 分量，约 75 个数/帧。
+   */
+  const lmEye = [];
+  for (const i of EYE_LANDMARK_IDS) {
+    const p = lm[i];
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) { lmEye.push(NaN, NaN, NaN); continue; }
+    lmEye.push(p.x, p.y, Number.isFinite(p.z) ? p.z : 0);
+  }
   return {
     iris: hasIris,
     eyeX,
     eyeY,
+    eyeXl,
+    eyeYl,
+    lmEye,
     yaw,
     pitch,
     faceX,
