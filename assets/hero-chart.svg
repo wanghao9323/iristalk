@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 520" width="760" height="520" role="img" aria-label="Signal spine to target to dwell diagram">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#7FCAD8" stroke-opacity="0.08"/>
+    </pattern>
+  </defs>
+  <rect x="1" y="1" width="758" height="518" rx="18" fill="#0C3A44"/>
+  <rect x="1" y="1" width="758" height="518" rx="18" fill="url(#grid)"/>
+  <g font-family="Consolas, monospace" font-size="11" fill="#7FCAD8" letter-spacing="2">
+    <text x="40" y="42">SIGNAL SPINE</text>
+    <text x="420" y="42">TARGET PLATE</text>
+  </g>
+  <g stroke="#7FCAD8" stroke-width="1.4">
+    <line x1="70" y1="70" x2="70" y2="450"/>
+  </g>
+  <g font-family="Consolas, monospace" font-size="10" fill="#EDE8DC">
+    <g>
+      <circle cx="70" cy="90" r="7" fill="#0C3A44" stroke="#E39A5B" stroke-width="2"/>
+      <text x="92" y="86">01 SIGNAL</text><text x="92" y="100" fill="#98A29C">30 fps</text>
+    </g>
+    <g>
+      <circle cx="70" cy="170" r="7" fill="#0C3A44" stroke="#7FCAD8" stroke-width="2"/>
+      <text x="92" y="166">02 CALIBRATE</text><text x="92" y="180" fill="#98A29C">9-pt</text>
+    </g>
+    <g>
+      <circle cx="70" cy="250" r="7" fill="#0C3A44" stroke="#E39A5B" stroke-width="2"/>
+      <text x="92" y="246">03 DWELL</text><text x="92" y="260" fill="#98A29C">0.9 s</text>
+    </g>
+    <g>
+      <circle cx="70" cy="330" r="7" fill="#0C3A44" stroke="#7FCAD8" stroke-width="2"/>
+      <text x="92" y="326">04 BRIDGE</text><text x="92" y="340" fill="#98A29C">local</text>
+    </g>
+    <g>
+      <circle cx="70" cy="410" r="7" fill="#0C3A44" stroke="#7BD3A6" stroke-width="2"/>
+      <text x="92" y="406">05 SAFETY</text><text x="92" y="420" fill="#98A29C">clicks off</text>
+    </g>
+  </g>
+  <path d="M150 250 C 260 250 320 250 418 250" fill="none" stroke="#E39A5B" stroke-width="2" stroke-dasharray="6 6"/>
+  <circle cx="150" cy="250" r="5" fill="#E39A5B"/>
+  <g>
+    <rect x="420" y="180" width="250" height="140" rx="10" fill="#111A1D" stroke="#7FCAD8" stroke-width="1.4"/>
+    <g stroke="#E39A5B" stroke-width="2.4" fill="none">
+      <path d="M414 194v-14h14"/><path d="M676 194v-14h-14"/>
+      <path d="M414 306v14h14"/><path d="M676 306v14h-14"/>
+    </g>
+    <text x="446" y="240" font-family="'Microsoft YaHei', sans-serif" font-size="22" fill="#EDE8DC">我需要帮助</text>
+    <text x="446" y="268" font-family="Consolas, monospace" font-size="12" fill="#98A29C">I need help</text>
+    <path d="M545 130 a 52 52 0 0 1 45 26" fill="none" stroke="#E39A5B" stroke-width="3"/>
+    <circle cx="545" cy="130" r="4" fill="#E39A5B"/>
+    <text x="600" y="120" font-family="Consolas, monospace" font-size="11" fill="#E39A5B">DWELL 0.9s</text>
+  </g>
+  <g font-family="Consolas, monospace" font-size="11" fill="#98A29C">
+    <text x="420" y="360">LOOK → HOLD → SELECT</text>
+    <text x="420" y="378">no upload · clicks off · stop anytime</text>
+  </g>
+</svg>
