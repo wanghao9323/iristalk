@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#EFEBE2" />
+  <title>瞳语 IrisTalk · 用注视与手势，使用电脑</title>
+  <meta name="description" content="瞳语 IrisTalk：让重度肢体障碍者用一次注视、一个手势使用电脑。普通摄像头、本机校准、停留选择、眨眼冻结、个性化手语；桌面控制可把句子输入其他软件。画面不上传，点击默认关闭，中英文一键切换。" />
+  <meta property="og:title" content="瞳语 IrisTalk · 用注视和手势使用电脑" />
+  <meta property="og:description" content="一次注视，一句求助，一段有声书；一个手势也能变成一句话，并可输入电脑里的其他软件。免安装 60 秒体验；真实桌面控制附带精度测试、限时点击与全局急停。" />
+  <meta property="og:image" content="./assets/cover-v2.webp" />
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/shell.css" />
+  <link rel="stylesheet" href="./styles/landing.css" />
+  <link rel="stylesheet" href="./styles/pages.css" />
+  <link rel="stylesheet" href="./styles/demo.css" />
+  <link rel="stylesheet" href="./styles/sign.css" />
+  <script>
+    (function () {
+      try {
+        var prefs = JSON.parse(localStorage.getItem("oh.v2.prefs") || "{}");
+        var theme = prefs.theme === "dark" || prefs.theme === "light"
+          ? prefs.theme
+          : (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.lang = prefs.lang === "en" ? "en" : "zh-CN";
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#0A1012" : "#EFEBE2");
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容 / Skip to content</a>
+  <div id="app">
+    <header id="site-header" class="site-header"></header>
+    <main id="main" tabindex="-1"></main>
+    <footer id="site-footer" class="site-footer"></footer>
+  </div>
+  <div id="overlay-root"></div>
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+  <noscript>
+    <p style="padding:24px">瞳语 IrisTalk 需要 JavaScript 才能运行。 / IrisTalk requires JavaScript.</p>
+  </noscript>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
