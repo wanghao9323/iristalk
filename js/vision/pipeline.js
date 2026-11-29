@@ -246,10 +246,11 @@ export class GazePipeline {
      * 这里围绕标定中心按 gain 放大，让眼动幅度更接近屏幕行程。
      * 只作用在实时输出上，不进入校准评分（LOO/精度验收仍按原始映射算）。
      */
-    const cx = Number.isFinite(this.model?.centreX) ? this.model.centreX : 0.5;
-    const cy = Number.isFinite(this.model?.centreY) ? this.model.centreY : 0.5;
+    // 只有带标定中心的新模型才放大；旧模型（无 centreX/Y）保持原口径，重新校准后生效
+    const cx = this.model?.centreX;
+    const cy = this.model?.centreY;
     const gain = this.gain;
-    const raw = predicted && gain !== 1
+    const raw = predicted && Number.isFinite(cx) && Number.isFinite(cy) && gain !== 1
       ? {
         x: cx + (predicted.x - cx) * gain,
         y: cy + (predicted.y - cy) * gain,
