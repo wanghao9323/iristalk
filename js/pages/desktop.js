@@ -58,7 +58,10 @@ const state = {
   // (embedded in the browser-control page, which then owns the heartbeat).
   hostVariant: "desktop",
   mode: "desktop",
-  inputMode: "pupil",
+  // 2026-11-29 真人 FHD 录像：纯眼动(pupil)左右 1.2σ/上下 0.8σ，hybrid 左右 3.4σ/上下 1.1σ，
+  // head 3.5σ/3.5σ。屏幕目标只让眼球转 ±4–7°，1080p 下虹膜位移 ≈1–2 px，接近关键点精度极限；
+  // 用户自然会以头辅助，hybrid 把头动纳入模型而不是当污染。所以默认改为 hybrid。
+  inputMode: "hybrid",
   camera: null,
   cameraSession: 0,
   cameraStage: null,
@@ -510,6 +513,7 @@ async function startCamera() {
     const handle = await startFaceEngine({
       video: refs.video,
       deviceId: getSettings().deviceId || undefined,
+      resolution: getSettings().cameraResolution || "fhd",
       signal: controller.signal,
       onStatus: (info) => { if (isCurrent()) onCameraStatus(info); },
       onFrame: (frame) => { if (isCurrent()) onFrame(frame); },
@@ -581,6 +585,13 @@ async function refreshDevices({ force = false } = {}) {
 
 async function changeDevice(value) {
   setSetting("deviceId", value);
+  if (!state.camera) return;
+  stopCamera();
+  await startCamera();
+}
+
+async function changeResolution(value) {
+  setSetting("cameraResolution", value);
   if (!state.camera) return;
   stopCamera();
   await startCamera();
@@ -3191,16 +3202,33 @@ function buildCameraStep() {
     onchange: () => changeDevice(deviceSelect.value),
   });
   const deviceBtn = button("", { iconName: "refresh", variant: "btn btn-sm", title: L("刷新摄像头列表", "Refresh camera list"), onClick: () => refreshDevices({ force: true }) });
+  /*
+   * 采集分辨率。640×480 下眼宽只有 ~20 px、上下眼睑关键点重合，垂直眼动没有信息；
+   * FHD 摄像头 1080p 下实测仍是 30 fps，所以默认 fhd，机器吃力再降。
+   */
+  const RES_OPTIONS = [
+    ["fhd", L("1080p（推荐，眼部细节最多）", "1080p (recommended, most eye detail)")],
+    ["hd", L("720p", "720p")],
+    ["sd", L("480p（最省电，上下不灵敏）", "480p (lightest, poor up/down)")],
+  ];
+  const resSelect = h("select", {
+    class: "input",
+    "aria-label": L("摄像头分辨率", "Camera resolution"),
+    onchange: () => changeResolution(resSelect.value),
+  }, ...RES_OPTIONS.map(([value, text]) => h("option", { value, text })));
+  resSelect.value = getSettings().cameraResolution || "fhd";
+  resSelect.disabled = !!state.camera;
   const startBtn = button(L("启动摄像头", "Start camera"), { iconName: "camera", variant: "btn btn-primary", onClick: startCamera });
   const stopBtn = button(L("关闭摄像头", "Stop camera"), { iconName: "stop", variant: "btn", onClick: stopCamera });
   const statusText = h("p", { class: "hint" });
 
   step.body.append(
     frame,
-    h("div", { class: "toolbar-row" }, deviceSelect, deviceBtn, h("span", { class: "spacer" }), startBtn, stopBtn),
+    h("div", { class: "toolbar-row" }, deviceSelect, deviceBtn, resSelect, h("span", { class: "spacer" }), startBtn, stopBtn),
     consentLabel,
     statusText
   );
+  refs.resolutionSelect = resSelect;
   refs.video = video;
   refs.placeholder = placeholder;
   refs.cameraBadge = badge;
@@ -3566,6 +3594,7 @@ function renderCamera() {
   refs.cameraStart.disabled = state.cameraBusy || !!state.camera || !refs.consent?.checked;
   refs.cameraStop.disabled = !state.camera && !state.cameraBusy;
   refs.deviceSelect.disabled = !!state.camera || state.cameraBusy;
+  if (refs.resolutionSelect) refs.resolutionSelect.disabled = !!state.camera || state.cameraBusy;
   refs.placeholder.hidden = !!state.camera;
   const live = !!state.camera;
   refs.cameraBadgeText.textContent = live ? `LIVE · ${Math.round(state.fps || 0)} FPS` : (state.cameraStage === "error" ? L("错误", "Error") : L("待启动", "Off"));
