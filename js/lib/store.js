@@ -121,6 +121,8 @@ export const DEFAULTS = {
     gazeMode: "hybrid",
     calibPoints: 9,
     deviceId: "",
+    // 采集分辨率：sd 640×480 / hd 1280×720 / fhd 1920×1080。见 face.js CAMERA_PRESETS。
+    cameraResolution: "fhd",
   },
   favorites: [],
   recent: [],
