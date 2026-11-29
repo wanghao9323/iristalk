@@ -296,7 +296,15 @@ export function extractFeatures(result, { width, height } = {}) {
  * Start the camera + landmarker. Returns a handle with stop().
  * onFrame receives { features, fps, now, result } at ~30 fps.
  */
-export async function startFaceEngine({ video, onStatus, onFrame, deviceId, signal } = {}) {
+/*
+ * 采集分辨率。2026-11-29 用真人录像的原始关键点实测：640×480 下眼宽只有 19–21 px、
+ * 上下眼睑关键点几乎重合(眼裂 0.3–1.2 px)，虹膜相对脸部的垂直位移 ≈ 0——不是算法问题，
+ * 是输入里根本没有垂直信息。默认改为请求 1280×720；摄像头不支持时自动回退 640×480。
+ */
+export const CAMERA_PRESETS = { sd: [640, 480], hd: [1280, 720], fhd: [1920, 1080] };
+const CAMERA_DEFAULT = "hd";
+
+export async function startFaceEngine({ video, onStatus, onFrame, deviceId, signal, resolution } = {}) {
   const abortError = () => new DOMException("Face engine startup aborted", "AbortError");
   const checkAborted = () => {
     if (signal?.aborted) throw abortError();
@@ -406,23 +414,35 @@ export async function startFaceEngine({ video, onStatus, onFrame, deviceId, sign
 
     onStatus?.({ stage: "camera", message: L("请求摄像头权限…", "Requesting camera permission…") });
     checkAborted();
-    const constraints = {
+    const constraintsFor = ([w, h]) => ({
       audio: false,
       video: {
-        width: { ideal: 640 },
-        height: { ideal: 480 },
+        width: { ideal: w },
+        height: { ideal: h },
         frameRate: { ideal: 30, max: 30 },
         facingMode: "user",
         ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
       },
-    };
-    try {
-      stream = await navigator.mediaDevices.getUserMedia(constraints);
-    } catch (err) {
-      checkAborted();
-      if (err?.name === "AbortError") throw err;
-      throw new Error(cameraErrorMessage(err));
+    });
+    const preset = CAMERA_PRESETS[resolution] || CAMERA_PRESETS[CAMERA_DEFAULT];
+    // 从请求的分辨率开始，摄像头不支持(Overconstrained)就降一级，最后退到 640×480
+    const ladder = [preset, CAMERA_PRESETS.hd, CAMERA_PRESETS.sd]
+      .filter(([w, h], i, a) => a.findIndex(([pw, ph]) => pw === w && ph === h) === i);
+    stream = null;
+    let lastErr = null;
+    for (const size of ladder) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        stream = await navigator.mediaDevices.getUserMedia(constraintsFor(size));
+        break;
+      } catch (err) {
+        checkAborted();
+        if (err?.name === "AbortError") throw err;
+        lastErr = err;
+        stream = null;
+      }
     }
+    if (!stream) throw new Error(cameraErrorMessage(lastErr));
     track = stream.getVideoTracks()[0];
     track?.addEventListener("ended", onStartupTrackEnded);
     checkStartup();
